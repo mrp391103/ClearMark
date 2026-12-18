@@ -1,0 +1,2697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ClearMark">
+<meta name="theme-color" content="#5EAE76">
+<title>ClearMark — Watermark Remover</title>
+<style>
+  :root {
+    --sage-bg: #5EAE76;
+    --sage-dark: #4C9662;
+    --card-white: #FFFFFF;
+    --surface-soft: #F3F7F4;
+    --obsidian: #101914;
+    --obsidian-light: #1C2B22;
+    --mint: #5CE686;
+    --mint-hover: #48D674;
+    --mint-soft: rgba(92, 230, 134, 0.16);
+    --text-dark: #101914;
+    --text-muted: #5C6E63;
+    --border-light: #E2EBE5;
+    --danger: #EF4444;
+    --radius-xl: 26px;
+    --radius-lg: 18px;
+    --radius-md: 14px;
+    --radius-pill: 999px;
+    --shadow-card: 0 18px 42px rgba(16, 25, 20, 0.16);
+    --shadow-soft: 0 6px 18px rgba(16, 25, 20, 0.08);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    min-height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: linear-gradient(155deg, #65B87E 0%, #55A66E 55%, #499460 100%);
+    color: var(--text-dark);
+    overscroll-behavior: none;
+  }
+
+  body {
+    display: flex;
+    justify-content: center;
+    padding: max(16px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom));
+  }
+
+  .app-shell {
+    width: 100%;
+    max-width: 460px;
+    background: var(--card-white);
+    border-radius: 32px;
+    box-shadow: var(--shadow-card);
+    padding: 20px 18px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Header */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand-mark {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: var(--obsidian);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--mint);
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--obsidian);
+    line-height: 1.1;
+  }
+
+  .brand-sub {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 0.02em;
+  }
+
+  .history-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--obsidian);
+    color: #FFFFFF;
+    border: none;
+    border-radius: var(--radius-pill);
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+
+  .history-btn:active {
+    transform: scale(0.96);
+  }
+
+  .history-badge {
+    background: var(--mint);
+    color: var(--obsidian);
+    font-size: 11px;
+    font-weight: 800;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: var(--radius-pill);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Main Tabs: Image / Video */
+  .segment-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--surface-soft);
+    border-radius: var(--radius-pill);
+    padding: 5px;
+    gap: 5px;
+    border: 1px solid var(--border-light);
+  }
+
+  .segment-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 700;
+    padding: 11px 12px;
+    border-radius: var(--radius-pill);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .segment-btn.active {
+    background: var(--obsidian);
+    color: #FFFFFF;
+    box-shadow: 0 4px 12px rgba(16, 25, 20, 0.18);
+  }
+
+  .segment-btn.active svg {
+    color: var(--mint);
+  }
+
+  /* Stage Container (Big Square Upload / Editor / Compare) */
+  .stage-card {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background: var(--obsidian);
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    touch-action: none;
+  }
+
+  /* Upload Prompt inside Big Square */
+  .upload-zone {
+    width: 100%;
+    height: 100%;
+    background: var(--surface-soft);
+    border: 2px dashed #C7D8CD;
+    border-radius: var(--radius-xl);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+    padding: 24px;
+    text-align: center;
+  }
+
+  .upload-zone:hover, .upload-zone.dragover {
+    background: #EAF5EE;
+    border-color: var(--sage-bg);
+  }
+
+  .upload-icon-circle {
+    width: 74px;
+    height: 74px;
+    border-radius: 24px;
+    background: var(--obsidian);
+    color: var(--mint);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 12px 26px rgba(16, 25, 20, 0.2);
+    transition: transform 0.2s ease;
+  }
+
+  .upload-zone:hover .upload-icon-circle {
+    transform: translateY(-2px);
+  }
+
+  .upload-title {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--obsidian);
+  }
+
+  .upload-hint {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    max-width: 240px;
+    line-height: 1.4;
+  }
+
+  .replace-btn {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 30;
+    background: rgba(16, 25, 20, 0.78);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: var(--radius-pill);
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+
+  .replace-btn:active {
+    transform: scale(0.95);
+  }
+
+  /* Editor Canvas Wrapper */
+  .editor-wrap {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--obsidian);
+  }
+
+  .media-frame {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+    max-height: 100%;
+    line-height: 0;
+  }
+
+  .media-frame img,
+  .media-frame video {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    pointer-events: none;
+  }
+
+  .selection-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    cursor: crosshair;
+    touch-action: none;
+  }
+
+  .selection-layer.auto-locked {
+    cursor: default;
+    pointer-events: none;
+  }
+
+  .wm-box {
+    position: absolute;
+    border: 2px solid var(--mint);
+    background: rgba(92, 230, 134, 0.22);
+    box-shadow: 0 0 0 1px rgba(16, 25, 20, 0.55);
+    border-radius: 6px;
+    cursor: move;
+    touch-action: none;
+  }
+
+  .wm-box-del {
+    position: absolute;
+    top: -11px;
+    right: -11px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid var(--obsidian);
+    background: var(--mint);
+    color: var(--obsidian);
+    font-size: 14px;
+    font-weight: 900;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 5;
+  }
+
+  .wm-box-resize {
+    position: absolute;
+    right: -7px;
+    bottom: -7px;
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    background: #FFFFFF;
+    border: 2px solid var(--obsidian);
+    cursor: nwse-resize;
+    z-index: 5;
+  }
+
+  .box-count-pill {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 25;
+    background: rgba(16, 25, 20, 0.78);
+    backdrop-filter: blur(8px);
+    color: var(--mint);
+    border: 1px solid rgba(92, 230, 134, 0.35);
+    border-radius: var(--radius-pill);
+    padding: 6px 11px;
+    font-size: 11px;
+    font-weight: 700;
+    pointer-events: none;
+  }
+
+  /* Compare Before/After Slider */
+  .compare-wrap {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: var(--obsidian);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .compare-media-box {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .compare-layer {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .compare-layer img,
+  .compare-layer video {
+    max-width: 100%;
+    max-height: 100%;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .compare-before {
+    z-index: 2;
+    clip-path: inset(0 50% 0 0);
+  }
+
+  .compare-after {
+    z-index: 1;
+  }
+
+  .compare-label {
+    position: absolute;
+    bottom: 12px;
+    z-index: 15;
+    background: rgba(16, 25, 20, 0.78);
+    backdrop-filter: blur(6px);
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 5px 10px;
+    border-radius: var(--radius-pill);
+    pointer-events: none;
+  }
+
+  .compare-label.left { left: 12px; }
+  .compare-label.right { right: 12px; color: var(--mint); }
+
+  .slider-divider {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 2px;
+    background: var(--mint);
+    z-index: 20;
+    transform: translateX(-50%);
+    pointer-events: none;
+    box-shadow: 0 0 12px rgba(92, 230, 134, 0.7);
+  }
+
+  .slider-handle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--obsidian);
+    border: 2.5px solid var(--mint);
+    color: var(--mint);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 900;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    z-index: 22;
+    cursor: ew-resize;
+    pointer-events: auto;
+    touch-action: none;
+  }
+
+  .slider-touch-area {
+    position: absolute;
+    inset: 0;
+    z-index: 18;
+    cursor: ew-resize;
+    touch-action: none;
+  }
+
+  /* Video Playback Bar */
+  .video-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--obsidian);
+    color: #FFFFFF;
+    border-radius: var(--radius-md);
+    padding: 10px 14px;
+  }
+
+  .play-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: none;
+    background: var(--mint);
+    color: var(--obsidian);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .video-seek {
+    flex: 1;
+    accent-color: var(--mint);
+    cursor: pointer;
+  }
+
+  .video-time {
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #D1E3D7;
+    min-width: 72px;
+    text-align: right;
+  }
+
+  /* Mode Switcher: Automatic / Manual */
+  .mode-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .mode-btn {
+    border: 1.5px solid var(--border-light);
+    background: var(--surface-soft);
+    color: var(--text-muted);
+    border-radius: var(--radius-md);
+    padding: 12px 10px;
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+
+  .mode-btn.active {
+    background: var(--obsidian);
+    border-color: var(--obsidian);
+    color: #FFFFFF;
+  }
+
+  .mode-btn.active svg {
+    color: var(--mint);
+  }
+
+  /* Manual Sub-controls */
+  .manual-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--surface-soft);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    padding: 8px 12px;
+  }
+
+  .manual-hint {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .mini-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .mini-btn {
+    border: 1px solid var(--border-light);
+    background: #FFFFFF;
+    color: var(--obsidian);
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .mini-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* Primary Action Button */
+  .primary-btn {
+    width: 100%;
+    border: none;
+    border-radius: var(--radius-lg);
+    background: var(--mint);
+    color: var(--obsidian);
+    font-size: 15px;
+    font-weight: 800;
+    padding: 15px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(92, 230, 134, 0.35);
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+
+  .primary-btn:hover {
+    background: var(--mint-hover);
+  }
+
+  .primary-btn:active {
+    transform: scale(0.98);
+  }
+
+  .primary-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  /* Result Actions (Download / Share / Edit Again) */
+  .result-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .btn-dark {
+    border: none;
+    border-radius: var(--radius-lg);
+    background: var(--obsidian);
+    color: #FFFFFF;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+
+  .btn-mint {
+    border: none;
+    border-radius: var(--radius-lg);
+    background: var(--mint);
+    color: var(--obsidian);
+    font-size: 14px;
+    font-weight: 800;
+    padding: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+
+  .btn-outline {
+    width: 100%;
+    border: 1.5px solid var(--border-light);
+    background: var(--surface-soft);
+    color: var(--obsidian);
+    border-radius: var(--radius-md);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 11px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+  }
+
+  /* Processing Overlay */
+  .processing-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    background: rgba(16, 25, 20, 0.88);
+    backdrop-filter: blur(8px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 24px;
+    color: #FFFFFF;
+    text-align: center;
+  }
+
+  .spinner {
+    width: 44px;
+    height: 44px;
+    border: 3.5px solid rgba(92, 230, 134, 0.22);
+    border-top-color: var(--mint);
+    border-radius: 50%;
+    animation: spin 0.85s linear infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .progress-track {
+    width: 82%;
+    max-width: 260px;
+    height: 8px;
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--mint);
+    border-radius: var(--radius-pill);
+    transition: width 0.15s ease;
+  }
+
+  .proc-title {
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  .proc-sub {
+    font-size: 12px;
+    color: #B8CEBF;
+    font-weight: 600;
+  }
+
+  /* Modals (History & Share) */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(16, 25, 20, 0.68);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 14px;
+  }
+
+  .modal-sheet {
+    width: 100%;
+    max-width: 460px;
+    max-height: 86vh;
+    background: #FFFFFF;
+    border-radius: 28px;
+    padding: 20px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: 0 24px 50px rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .modal-title {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--obsidian);
+  }
+
+  .close-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: none;
+    background: var(--surface-soft);
+    color: var(--obsidian);
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .history-list {
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-right: 2px;
+    min-height: 180px;
+    max-height: 55vh;
+  }
+
+  .history-empty {
+    text-align: center;
+    padding: 40px 16px;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .history-item {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    background: var(--surface-soft);
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-lg);
+    padding: 10px;
+  }
+
+  .history-thumb {
+    width: 64px;
+    height: 64px;
+    border-radius: 12px;
+    background: var(--obsidian);
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+
+  .history-meta {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .history-name {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--obsidian);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .history-date {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .history-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .h-btn {
+    border: none;
+    border-radius: 8px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    background: #FFFFFF;
+    color: var(--obsidian);
+    border: 1px solid var(--border-light);
+  }
+
+  .h-btn.primary {
+    background: var(--obsidian);
+    color: var(--mint);
+    border-color: var(--obsidian);
+  }
+
+  .h-btn.danger {
+    color: var(--danger);
+  }
+
+  .share-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .share-opt {
+    border: 1px solid var(--border-light);
+    background: var(--surface-soft);
+    color: var(--obsidian);
+    border-radius: var(--radius-md);
+    padding: 14px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+
+  .share-opt.primary {
+    background: var(--mint);
+    border-color: var(--mint);
+    grid-column: 1 / -1;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(90px);
+    background: var(--obsidian);
+    color: #FFFFFF;
+    border: 1px solid rgba(92, 230, 134, 0.4);
+    border-radius: var(--radius-pill);
+    padding: 11px 18px;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 200;
+    opacity: 0;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3);
+    pointer-events: none;
+  }
+
+  .toast.show {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+
+  .toast-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--mint);
+  }
+
+  .hidden {
+    display: none !important;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>
+          <path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16z"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">ClearMark</div>
+        <div class="brand-sub">Watermark Remover</div>
+      </div>
+    </div>
+    <button type="button" class="history-btn" id="openHistoryBtn">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9"/>
+        <polyline points="12 7 12 12 15 15"/>
+      </svg>
+      <span>History</span>
+      <span class="history-badge" id="historyBadge">0</span>
+    </button>
+  </header>
+
+  <!-- Main Tabs: Image / Video -->
+  <div class="segment-tabs" role="tablist">
+    <button type="button" class="segment-btn active" id="tabImage" role="tab" aria-selected="true">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="18" height="18" rx="3"/>
+        <circle cx="8.5" cy="8.5" r="1.5"/>
+        <polyline points="21 15 16 10 5 21"/>
+      </svg>
+      <span>Image</span>
+    </button>
+    <button type="button" class="segment-btn" id="tabVideo" role="tab" aria-selected="false">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="23 7 16 12 23 17 23 7"/>
+        <rect x="1" y="5" width="15" height="14" rx="2"/>
+      </svg>
+      <span>Video</span>
+    </button>
+  </div>
+
+  <!-- Hidden File Inputs -->
+  <input type="file" id="imageInput" accept="image/*" class="hidden">
+  <input type="file" id="videoInput" accept="video/*" class="hidden">
+
+  <!-- Main Square Stage -->
+  <div class="stage-card" id="stageCard">
+    <!-- Empty Upload State -->
+    <div class="upload-zone" id="uploadZone">
+      <div class="upload-icon-circle">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+          <polyline points="16 6 12 2 8 6"/>
+          <line x1="12" y1="2" x2="12" y2="15"/>
+        </svg>
+      </div>
+      <div class="upload-title" id="uploadTitle">Tap to Upload Image</div>
+      <div class="upload-hint" id="uploadHint">Full-resolution photo supported. Zero blur watermark removal.</div>
+    </div>
+
+    <!-- Editor State -->
+    <div class="editor-wrap hidden" id="editorWrap">
+      <div class="box-count-pill hidden" id="boxCountPill">0 selected</div>
+      <button type="button" class="replace-btn" id="replaceBtn">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        <span>Replace</span>
+      </button>
+      <div class="media-frame" id="mediaFrame">
+        <img id="editorImg" class="hidden" alt="Source image">
+        <video id="editorVideo" class="hidden" playsinline muted loop preload="auto"></video>
+        <div class="selection-layer" id="selectionLayer"></div>
+      </div>
+    </div>
+
+    <!-- Compare Before/After State -->
+    <div class="compare-wrap hidden" id="compareWrap">
+      <button type="button" class="replace-btn" id="replaceBtnCompare">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        <span>New</span>
+      </button>
+      <div class="compare-media-box" id="compareMediaBox">
+        <div class="compare-layer compare-after" id="compareAfterLayer">
+          <img id="afterImg" class="hidden" alt="Cleaned image">
+          <video id="afterVideo" class="hidden" playsinline muted loop preload="auto"></video>
+        </div>
+        <div class="compare-layer compare-before" id="compareBeforeLayer">
+          <img id="beforeImg" class="hidden" alt="Original image">
+          <video id="beforeVideo" class="hidden" playsinline muted loop preload="auto"></video>
+        </div>
+        <div class="compare-label left">Before</div>
+        <div class="compare-label right">After</div>
+        <div class="slider-divider" id="sliderDivider"></div>
+        <div class="slider-touch-area" id="sliderTouchArea"></div>
+        <div class="slider-handle" id="sliderHandle" aria-label="Drag to compare">
+          <span>&#9664;</span><span>&#9654;</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Processing Overlay -->
+    <div class="processing-overlay hidden" id="processingOverlay">
+      <div class="spinner"></div>
+      <div class="proc-title" id="procTitle">Removing Watermark...</div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="proc-sub" id="procSub">0%</div>
+    </div>
+  </div>
+
+  <!-- Video Playback Controls -->
+  <div class="video-bar hidden" id="videoBar">
+    <button type="button" class="play-btn" id="videoPlayBtn" aria-label="Play or Pause">
+      <svg id="playIcon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+        <polygon points="6 4 20 12 6 20 6 4"/>
+      </svg>
+      <svg id="pauseIcon" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+        <rect x="6" y="4" width="4" height="16"/>
+        <rect x="14" y="4" width="4" height="16"/>
+      </svg>
+    </button>
+    <input type="range" class="video-seek" id="videoSeek" min="0" max="100" value="0" step="0.1">
+    <div class="video-time" id="videoTime">0:00 / 0:00</div>
+  </div>
+
+  <!-- Controls Panel (Edit Mode) -->
+  <div id="editControls" style="display:flex; flex-direction:column; gap:12px;">
+    <div class="mode-row">
+      <button type="button" class="mode-btn active" id="modeAutoBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>
+        </svg>
+        <span>Automatic</span>
+      </button>
+      <button type="button" class="mode-btn" id="modeManualBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="4 2"/>
+        </svg>
+        <span>Manual</span>
+      </button>
+    </div>
+
+    <div class="manual-toolbar hidden" id="manualToolbar">
+      <span class="manual-hint">Draw one or more boxes over watermarks</span>
+      <div class="mini-actions">
+        <button type="button" class="mini-btn" id="undoBoxBtn" disabled>Undo</button>
+        <button type="button" class="mini-btn" id="clearBoxesBtn" disabled>Clear All</button>
+      </div>
+    </div>
+
+    <button type="button" class="primary-btn" id="processBtn" disabled>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>
+      </svg>
+      <span id="processBtnLabel">Remove Watermark</span>
+    </button>
+  </div>
+
+  <!-- Result Panel (Compare Mode) -->
+  <div id="resultControls" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+    <div class="result-actions">
+      <button type="button" class="btn-mint" id="downloadBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        <span>Download</span>
+      </button>
+      <button type="button" class="btn-dark" id="shareBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="18" cy="5" r="3"/>
+          <circle cx="6" cy="12" r="3"/>
+          <circle cx="18" cy="19" r="3"/>
+          <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+          <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+        </svg>
+        <span>Share</span>
+      </button>
+    </div>
+    <button type="button" class="btn-outline" id="editAgainBtn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="1 4 1 10 7 10"/>
+        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+      </svg>
+      <span>Adjust Selection / Edit Again</span>
+    </button>
+  </div>
+</div>
+
+<!-- History Modal -->
+<div class="modal-backdrop hidden" id="historyModal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <div class="modal-title">Saved History</div>
+      <button type="button" class="close-btn" id="closeHistoryBtn">&times;</button>
+    </div>
+    <div class="segment-tabs">
+      <button type="button" class="segment-btn active" id="histTabImages">Images (0)</button>
+      <button type="button" class="segment-btn" id="histTabVideos">Videos (0)</button>
+    </div>
+    <div class="history-list" id="historyList"></div>
+  </div>
+</div>
+
+<!-- Share Modal -->
+<div class="modal-backdrop hidden" id="shareModal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <div class="modal-title">Share Clean Media</div>
+      <button type="button" class="close-btn" id="closeShareBtn">&times;</button>
+    </div>
+    <div class="share-grid">
+      <button type="button" class="share-opt primary" id="shareNativeBtn">Share via Device Sheet</button>
+      <button type="button" class="share-opt" id="shareDownloadBtn">Save to Device</button>
+      <button type="button" class="share-opt" id="shareCopyBtn">Copy Image</button>
+      <button type="button" class="share-opt" id="shareWhatsAppBtn">WhatsApp</button>
+      <button type="button" class="share-opt" id="shareTelegramBtn">Telegram</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <span class="toast-dot"></span>
+  <span id="toastMsg">Saved to History</span>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  /* ---------------- STATE ---------------- */
+  const state = {
+    tab: "image",          // "image" | "video"
+    mode: "auto",          // "auto" | "manual"
+    view: "upload",        // "upload" | "edit" | "compare"
+    file: null,
+    fileName: "",
+    originalUrl: null,
+    originalBlob: null,
+    cleanedUrl: null,
+    cleanedBlob: null,
+    cleanedExt: "png",
+    boxes: [],             // normalized [{id, x, y, w, h}] in 0..1
+    sliderPos: 50,
+    historyTab: "image",
+    historyItems: [],      // dual-layer memory cache + IndexedDB
+    shareTarget: null      // {blob, url, filename, type}
+  };
+
+  let boxIdCounter = 1;
+  let dbInstance = null;
+  let toastTimer = null;
+
+  /* ---------------- DOM REFS ---------------- */
+  const el = {
+    tabImage: document.getElementById("tabImage"),
+    tabVideo: document.getElementById("tabVideo"),
+    imageInput: document.getElementById("imageInput"),
+    videoInput: document.getElementById("videoInput"),
+    uploadZone: document.getElementById("uploadZone"),
+    uploadTitle: document.getElementById("uploadTitle"),
+    uploadHint: document.getElementById("uploadHint"),
+    editorWrap: document.getElementById("editorWrap"),
+    mediaFrame: document.getElementById("mediaFrame"),
+    editorImg: document.getElementById("editorImg"),
+    editorVideo: document.getElementById("editorVideo"),
+    selectionLayer: document.getElementById("selectionLayer"),
+    boxCountPill: document.getElementById("boxCountPill"),
+    replaceBtn: document.getElementById("replaceBtn"),
+    replaceBtnCompare: document.getElementById("replaceBtnCompare"),
+    compareWrap: document.getElementById("compareWrap"),
+    compareMediaBox: document.getElementById("compareMediaBox"),
+    compareBeforeLayer: document.getElementById("compareBeforeLayer"),
+    beforeImg: document.getElementById("beforeImg"),
+    afterImg: document.getElementById("afterImg"),
+    beforeVideo: document.getElementById("beforeVideo"),
+    afterVideo: document.getElementById("afterVideo"),
+    sliderDivider: document.getElementById("sliderDivider"),
+    sliderHandle: document.getElementById("sliderHandle"),
+    sliderTouchArea: document.getElementById("sliderTouchArea"),
+    processingOverlay: document.getElementById("processingOverlay"),
+    procTitle: document.getElementById("procTitle"),
+    procSub: document.getElementById("procSub"),
+    progressFill: document.getElementById("progressFill"),
+    videoBar: document.getElementById("videoBar"),
+    videoPlayBtn: document.getElementById("videoPlayBtn"),
+    playIcon: document.getElementById("playIcon"),
+    pauseIcon: document.getElementById("pauseIcon"),
+    videoSeek: document.getElementById("videoSeek"),
+    videoTime: document.getElementById("videoTime"),
+    editControls: document.getElementById("editControls"),
+    resultControls: document.getElementById("resultControls"),
+    modeAutoBtn: document.getElementById("modeAutoBtn"),
+    modeManualBtn: document.getElementById("modeManualBtn"),
+    manualToolbar: document.getElementById("manualToolbar"),
+    undoBoxBtn: document.getElementById("undoBoxBtn"),
+    clearBoxesBtn: document.getElementById("clearBoxesBtn"),
+    processBtn: document.getElementById("processBtn"),
+    processBtnLabel: document.getElementById("processBtnLabel"),
+    downloadBtn: document.getElementById("downloadBtn"),
+    shareBtn: document.getElementById("shareBtn"),
+    editAgainBtn: document.getElementById("editAgainBtn"),
+    openHistoryBtn: document.getElementById("openHistoryBtn"),
+    historyBadge: document.getElementById("historyBadge"),
+    historyModal: document.getElementById("historyModal"),
+    closeHistoryBtn: document.getElementById("closeHistoryBtn"),
+    histTabImages: document.getElementById("histTabImages"),
+    histTabVideos: document.getElementById("histTabVideos"),
+    historyList: document.getElementById("historyList"),
+    shareModal: document.getElementById("shareModal"),
+    closeShareBtn: document.getElementById("closeShareBtn"),
+    shareNativeBtn: document.getElementById("shareNativeBtn"),
+    shareDownloadBtn: document.getElementById("shareDownloadBtn"),
+    shareCopyBtn: document.getElementById("shareCopyBtn"),
+    shareWhatsAppBtn: document.getElementById("shareWhatsAppBtn"),
+    shareTelegramBtn: document.getElementById("shareTelegramBtn"),
+    toast: document.getElementById("toast"),
+    toastMsg: document.getElementById("toastMsg")
+  };
+
+  /* ---------------- UTILITIES ---------------- */
+  function showToast(msg) {
+    el.toastMsg.textContent = msg;
+    el.toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.toast.classList.remove("show"), 2600);
+  }
+
+  function formatTime(sec) {
+    if (!isFinite(sec) || sec < 0) return "0:00";
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return m + ":" + (s < 10 ? "0" : "") + s;
+  }
+
+  function setProgress(pct, title) {
+    if (title) el.procTitle.textContent = title;
+    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    el.progressFill.style.width = clamped + "%";
+    el.procSub.textContent = clamped + "%";
+  }
+
+  function showProcessing(show, title = "Removing Watermark...") {
+    if (show) {
+      setProgress(0, title);
+      el.processingOverlay.classList.remove("hidden");
+    } else {
+      el.processingOverlay.classList.add("hidden");
+    }
+  }
+
+  function triggerBlobDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.rel = "noopener";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 2000);
+  }
+
+  /* ---------------- INDEXEDDB + MEMORY HISTORY ---------------- */
+  function openDB() {
+    return new Promise((resolve) => {
+      if (!window.indexedDB) return resolve(null);
+      try {
+        const req = indexedDB.open("ClearMarkDB_v2", 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains("history")) {
+            db.createObjectStore("history", { keyPath: "id" });
+          }
+        };
+        req.onsuccess = (e) => {
+          dbInstance = e.target.result;
+          resolve(dbInstance);
+        };
+        req.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+  }
+
+  async function loadHistoryFromDB() {
+    const db = await openDB();
+    if (!db) {
+      updateHistoryCounters();
+      return;
+    }
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction("history", "readonly");
+        const store = tx.objectStore("history");
+        const req = store.getAll();
+        req.onsuccess = () => {
+          const rows = (req.result || []).sort((a, b) => b.createdAt - a.createdAt);
+          state.historyItems = rows;
+          updateHistoryCounters();
+          resolve();
+        };
+        req.onerror = () => {
+          updateHistoryCounters();
+          resolve();
+        };
+      } catch {
+        updateHistoryCounters();
+        resolve();
+      }
+    });
+  }
+
+  async function saveToHistory({ type, name, ext, originalBlob, cleanedBlob, thumbDataUrl }) {
+    const item = {
+      id: "cm_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+      type,
+      name,
+      ext,
+      createdAt: Date.now(),
+      originalBlob,
+      cleanedBlob,
+      thumbDataUrl
+    };
+    state.historyItems.unshift(item);
+    updateHistoryCounters();
+
+    if (dbInstance) {
+      try {
+        const tx = dbInstance.transaction("history", "readwrite");
+        tx.objectStore("history").put(item);
+      } catch (e) {
+        console.warn("IndexedDB save skipped (using session cache):", e);
+      }
+    }
+    showToast("Saved to History");
+  }
+
+  async function deleteHistoryItem(id) {
+    state.historyItems = state.historyItems.filter((i) => i.id !== id);
+    updateHistoryCounters();
+    renderHistoryList();
+    if (dbInstance) {
+      try {
+        const tx = dbInstance.transaction("history", "readwrite");
+        tx.objectStore("history").delete(id);
+      } catch {}
+    }
+    showToast("Removed from History");
+  }
+
+  function updateHistoryCounters() {
+    const imgs = state.historyItems.filter((i) => i.type === "image").length;
+    const vids = state.historyItems.filter((i) => i.type === "video").length;
+    el.historyBadge.textContent = state.historyItems.length;
+    el.histTabImages.textContent = `Images (${imgs})`;
+    el.histTabVideos.textContent = `Videos (${vids})`;
+  }
+
+  function renderHistoryList() {
+    const list = state.historyItems.filter((i) => i.type === state.historyTab);
+    el.historyList.innerHTML = "";
+    if (!list.length) {
+      const empty = document.createElement("div");
+      empty.className = "history-empty";
+      empty.textContent = state.historyTab === "image"
+        ? "No cleaned images saved yet."
+        : "No cleaned videos saved yet.";
+      el.historyList.appendChild(empty);
+      return;
+    }
+
+    list.forEach((item) => {
+      const card = document.createElement("div");
+      card.className = "history-item";
+
+      const img = document.createElement("img");
+      img.className = "history-thumb";
+      img.src = item.thumbDataUrl || "";
+      img.alt = item.name;
+
+      const meta = document.createElement("div");
+      meta.className = "history-meta";
+
+      const title = document.createElement("div");
+      title.className = "history-name";
+      title.textContent = item.name;
+
+      const dt = document.createElement("div");
+      dt.className = "history-date";
+      dt.textContent = new Date(item.createdAt).toLocaleString([], {
+        month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"
+      });
+
+      const actions = document.createElement("div");
+      actions.className = "history-actions";
+
+      const cmpBtn = document.createElement("button");
+      cmpBtn.type = "button";
+      cmpBtn.className = "h-btn primary";
+      cmpBtn.textContent = "Compare";
+      cmpBtn.addEventListener("click", () => {
+        el.historyModal.classList.add("hidden");
+        loadHistoryItemIntoCompare(item);
+      });
+
+      const dlBtn = document.createElement("button");
+      dlBtn.type = "button";
+      dlBtn.className = "h-btn";
+      dlBtn.textContent = "Download";
+      dlBtn.addEventListener("click", () => {
+        triggerBlobDownload(item.cleanedBlob, `clearmark_${item.name.replace(/\.[^.]+$/, "")}.${item.ext}`);
+        showToast("Download started");
+      });
+
+      const shBtn = document.createElement("button");
+      shBtn.type = "button";
+      shBtn.className = "h-btn";
+      shBtn.textContent = "Share";
+      shBtn.addEventListener("click", () => {
+        el.historyModal.classList.add("hidden");
+        openShareFor({
+          blob: item.cleanedBlob,
+          filename: `clearmark_${item.name.replace(/\.[^.]+$/, "")}.${item.ext}`,
+          type: item.type
+        });
+      });
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "h-btn danger";
+      delBtn.textContent = "Delete";
+      delBtn.addEventListener("click", () => deleteHistoryItem(item.id));
+
+      actions.append(cmpBtn, dlBtn, shBtn, delBtn);
+      meta.append(title, dt, actions);
+      card.append(img, meta);
+      el.historyList.appendChild(card);
+    });
+  }
+
+  function loadHistoryItemIntoCompare(item) {
+    pauseAllVideos();
+    state.tab = item.type;
+    state.fileName = item.name;
+    state.originalBlob = item.originalBlob;
+    state.cleanedBlob = item.cleanedBlob;
+    state.cleanedExt = item.ext;
+
+    if (state.originalUrl) URL.revokeObjectURL(state.originalUrl);
+    if (state.cleanedUrl) URL.revokeObjectURL(state.cleanedUrl);
+    state.originalUrl = URL.createObjectURL(item.originalBlob);
+    state.cleanedUrl = URL.createObjectURL(item.cleanedBlob);
+
+    updateTabUI();
+    enterCompareView();
+  }
+
+  /* ---------------- TAB & VIEW MANAGEMENT ---------------- */
+  function updateTabUI() {
+    const isImg = state.tab === "image";
+    el.tabImage.classList.toggle("active", isImg);
+    el.tabVideo.classList.toggle("active", !isImg);
+    el.tabImage.setAttribute("aria-selected", String(isImg));
+    el.tabVideo.setAttribute("aria-selected", String(!isImg));
+    el.uploadTitle.textContent = isImg ? "Tap to Upload Image" : "Tap to Upload Video";
+    el.uploadHint.textContent = isImg
+      ? "Full-resolution photo supported. Zero blur watermark removal."
+      : "Smooth 30 FPS video export. Zero blur watermark removal.";
+  }
+
+  function updateModeUI() {
+    const isManual = state.mode === "manual";
+    el.modeAutoBtn.classList.toggle("active", !isManual);
+    el.modeManualBtn.classList.toggle("active", isManual);
+    el.manualToolbar.classList.toggle("hidden", !isManual);
+    el.selectionLayer.classList.toggle("auto-locked", !isManual);
+    el.processBtnLabel.textContent = isManual ? "Erase Selected" : "Remove Watermark";
+    renderBoxes();
+    updateProcessButtonState();
+  }
+
+  function updateProcessButtonState() {
+    if (state.view !== "edit" || !state.originalUrl) {
+      el.processBtn.disabled = true;
+      return;
+    }
+    el.processBtn.disabled = state.mode === "manual" && state.boxes.length === 0;
+  }
+
+  function resetToUpload() {
+    pauseAllVideos();
+    state.view = "upload";
+    state.file = null;
+    state.fileName = "";
+    state.boxes = [];
+    if (state.originalUrl) URL.revokeObjectURL(state.originalUrl);
+    if (state.cleanedUrl) URL.revokeObjectURL(state.cleanedUrl);
+    state.originalUrl = null;
+    state.originalBlob = null;
+    state.cleanedUrl = null;
+    state.cleanedBlob = null;
+
+    el.uploadZone.classList.remove("hidden");
+    el.editorWrap.classList.add("hidden");
+    el.compareWrap.classList.add("hidden");
+    el.videoBar.classList.add("hidden");
+    el.editControls.classList.remove("hidden");
+    el.resultControls.classList.add("hidden");
+    el.editorImg.classList.add("hidden");
+    el.editorVideo.classList.add("hidden");
+    renderBoxes();
+    updateProcessButtonState();
+  }
+
+  function enterEditView() {
+    pauseAllVideos();
+    state.view = "edit";
+    el.uploadZone.classList.add("hidden");
+    el.compareWrap.classList.add("hidden");
+    el.editorWrap.classList.remove("hidden");
+    el.editControls.classList.remove("hidden");
+    el.resultControls.classList.add("hidden");
+
+    if (state.tab === "image") {
+      el.editorImg.src = state.originalUrl;
+      el.editorImg.classList.remove("hidden");
+      el.editorVideo.classList.add("hidden");
+      el.videoBar.classList.add("hidden");
+    } else {
+      el.editorVideo.src = state.originalUrl;
+      el.editorVideo.classList.remove("hidden");
+      el.editorImg.classList.add("hidden");
+      el.videoBar.classList.remove("hidden");
+      el.editorVideo.currentTime = 0;
+      syncPlayIcons(false);
+    }
+    updateModeUI();
+  }
+
+  function enterCompareView() {
+    pauseAllVideos();
+    state.view = "compare";
+    el.uploadZone.classList.add("hidden");
+    el.editorWrap.classList.add("hidden");
+    el.compareWrap.classList.remove("hidden");
+    el.editControls.classList.add("hidden");
+    el.resultControls.classList.remove("hidden");
+    setSliderPosition(50);
+
+    if (state.tab === "image") {
+      el.beforeImg.src = state.originalUrl;
+      el.afterImg.src = state.cleanedUrl;
+      el.beforeImg.classList.remove("hidden");
+      el.afterImg.classList.remove("hidden");
+      el.beforeVideo.classList.add("hidden");
+      el.afterVideo.classList.add("hidden");
+      el.videoBar.classList.add("hidden");
+    } else {
+      el.beforeVideo.src = state.originalUrl;
+      el.afterVideo.src = state.cleanedUrl;
+      el.beforeVideo.classList.remove("hidden");
+      el.afterVideo.classList.remove("hidden");
+      el.beforeImg.classList.add("hidden");
+      el.afterImg.classList.add("hidden");
+      el.videoBar.classList.remove("hidden");
+      el.beforeVideo.currentTime = 0;
+      el.afterVideo.currentTime = 0;
+      syncPlayIcons(false);
+    }
+  }
+
+  /* ---------------- FILE UPLOAD ---------------- */
+  function openFilePicker() {
+    if (state.tab === "image") {
+      el.imageInput.value = "";
+      el.imageInput.click();
+    } else {
+      el.videoInput.value = "";
+      el.videoInput.click();
+    }
+  }
+
+  function handleSelectedFile(file) {
+    if (!file) return;
+    const isImg = file.type.startsWith("image/");
+    const isVid = file.type.startsWith("video/");
+    if (state.tab === "image" && !isImg) {
+      showToast("Please choose an image file");
+      return;
+    }
+    if (state.tab === "video" && !isVid) {
+      showToast("Please choose a video file");
+      return;
+    }
+    if (state.originalUrl) URL.revokeObjectURL(state.originalUrl);
+    state.file = file;
+    state.fileName = file.name || (isImg ? "photo.png" : "video.mp4");
+    state.originalBlob = file;
+    state.originalUrl = URL.createObjectURL(file);
+    state.boxes = [];
+    enterEditView();
+  }
+
+  el.uploadZone.addEventListener("click", openFilePicker);
+  el.replaceBtn.addEventListener("click", openFilePicker);
+  el.replaceBtnCompare.addEventListener("click", openFilePicker);
+  el.imageInput.addEventListener("change", (e) => handleSelectedFile(e.target.files[0]));
+  el.videoInput.addEventListener("change", (e) => handleSelectedFile(e.target.files[0]));
+
+  el.uploadZone.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    el.uploadZone.classList.add("dragover");
+  });
+  el.uploadZone.addEventListener("dragleave", () => el.uploadZone.classList.remove("dragover"));
+  el.uploadZone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    el.uploadZone.classList.remove("dragover");
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleSelectedFile(e.dataTransfer.files[0]);
+    }
+  });
+
+  el.tabImage.addEventListener("click", () => {
+    if (state.tab === "image") return;
+    state.tab = "image";
+    updateTabUI();
+    resetToUpload();
+  });
+
+  el.tabVideo.addEventListener("click", () => {
+    if (state.tab === "video") return;
+    state.tab = "video";
+    updateTabUI();
+    resetToUpload();
+  });
+
+  el.modeAutoBtn.addEventListener("click", () => {
+    state.mode = "auto";
+    updateModeUI();
+  });
+
+  el.modeManualBtn.addEventListener("click", () => {
+    state.mode = "manual";
+    updateModeUI();
+  });
+
+  el.editAgainBtn.addEventListener("click", () => {
+    enterEditView();
+  });
+
+  /* ---------------- MULTI-BOX SELECTION (MOUSE + TOUCH) ---------------- */
+  function renderBoxes() {
+    el.selectionLayer.innerHTML = "";
+    const showBoxes = state.mode === "manual";
+    el.undoBoxBtn.disabled = state.boxes.length === 0;
+    el.clearBoxesBtn.disabled = state.boxes.length === 0;
+
+    if (!showBoxes || state.boxes.length === 0) {
+      el.boxCountPill.classList.add("hidden");
+    } else {
+      el.boxCountPill.classList.remove("hidden");
+      el.boxCountPill.textContent = `${state.boxes.length} ${state.boxes.length === 1 ? "box" : "boxes"}`;
+    }
+
+    if (!showBoxes) return;
+
+    state.boxes.forEach((b) => {
+      const div = document.createElement("div");
+      div.className = "wm-box";
+      div.dataset.id = b.id;
+      div.style.left = (b.x * 100) + "%";
+      div.style.top = (b.y * 100) + "%";
+      div.style.width = (b.w * 100) + "%";
+      div.style.height = (b.h * 100) + "%";
+
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "wm-box-del";
+      del.textContent = "×";
+      del.addEventListener("pointerdown", (e) => e.stopPropagation());
+      del.addEventListener("click", (e) => {
+        e.stopPropagation();
+        state.boxes = state.boxes.filter((item) => item.id !== b.id);
+        renderBoxes();
+        updateProcessButtonState();
+      });
+
+      const resize = document.createElement("div");
+      resize.className = "wm-box-resize";
+      resize.dataset.action = "resize";
+      resize.dataset.id = b.id;
+
+      div.append(del, resize);
+      el.selectionLayer.appendChild(div);
+    });
+  }
+
+  let dragOp = null; // {type: 'draw'|'move'|'resize', id, startX, startY, origBox}
+
+  function getNormPoint(e) {
+    const rect = el.selectionLayer.getBoundingClientRect();
+    const x = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+    return { x, y };
+  }
+
+  el.selectionLayer.addEventListener("pointerdown", (e) => {
+    if (state.mode !== "manual") return;
+    e.preventDefault();
+    el.selectionLayer.setPointerCapture(e.pointerId);
+    const pt = getNormPoint(e);
+
+    if (e.target.dataset.action === "resize") {
+      const id = Number(e.target.dataset.id);
+      const box = state.boxes.find((b) => b.id === id);
+      if (box) {
+        dragOp = { type: "resize", id, startX: pt.x, startY: pt.y, origBox: { ...box } };
+      }
+      return;
+    }
+
+    const boxEl = e.target.closest(".wm-box");
+    if (boxEl) {
+      const id = Number(boxEl.dataset.id);
+      const box = state.boxes.find((b) => b.id === id);
+      if (box) {
+        dragOp = { type: "move", id, startX: pt.x, startY: pt.y, origBox: { ...box } };
+      }
+      return;
+    }
+
+    const newBox = { id: boxIdCounter++, x: pt.x, y: pt.y, w: 0.01, h: 0.01 };
+    state.boxes.push(newBox);
+    dragOp = { type: "draw", id: newBox.id, startX: pt.x, startY: pt.y, origBox: { ...newBox } };
+    renderBoxes();
+  });
+
+  el.selectionLayer.addEventListener("pointermove", (e) => {
+    if (!dragOp) return;
+    e.preventDefault();
+    const pt = getNormPoint(e);
+    const box = state.boxes.find((b) => b.id === dragOp.id);
+    if (!box) return;
+
+    if (dragOp.type === "draw") {
+      box.x = Math.min(dragOp.startX, pt.x);
+      box.y = Math.min(dragOp.startY, pt.y);
+      box.w = Math.max(0.015, Math.abs(pt.x - dragOp.startX));
+      box.h = Math.max(0.015, Math.abs(pt.y - dragOp.startY));
+    } else if (dragOp.type === "move") {
+      const dx = pt.x - dragOp.startX;
+      const dy = pt.y - dragOp.startY;
+      box.x = Math.max(0, Math.min(1 - box.w, dragOp.origBox.x + dx));
+      box.y = Math.max(0, Math.min(1 - box.h, dragOp.origBox.y + dy));
+    } else if (dragOp.type === "resize") {
+      box.w = Math.max(0.03, Math.min(1 - box.x, pt.x - box.x));
+      box.h = Math.max(0.03, Math.min(1 - box.y, pt.y - box.y));
+    }
+    renderBoxes();
+  });
+
+  function finishDrag() {
+    if (!dragOp) return;
+    if (dragOp.type === "draw") {
+      const box = state.boxes.find((b) => b.id === dragOp.id);
+      if (box && (box.w < 0.025 || box.h < 0.025)) {
+        state.boxes = state.boxes.filter((b) => b.id !== dragOp.id);
+      }
+    }
+    dragOp = null;
+    renderBoxes();
+    updateProcessButtonState();
+  }
+
+  el.selectionLayer.addEventListener("pointerup", finishDrag);
+  el.selectionLayer.addEventListener("pointercancel", finishDrag);
+
+  el.undoBoxBtn.addEventListener("click", () => {
+    state.boxes.pop();
+    renderBoxes();
+    updateProcessButtonState();
+  });
+
+  el.clearBoxesBtn.addEventListener("click", () => {
+    state.boxes = [];
+    renderBoxes();
+    updateProcessButtonState();
+  });
+
+  /* ---------------- BEFORE / AFTER SLIDER ---------------- */
+  function setSliderPosition(pct) {
+    state.sliderPos = Math.max(0, Math.min(100, pct));
+    el.compareBeforeLayer.style.clipPath = `inset(0 ${100 - state.sliderPos}% 0 0)`;
+    el.sliderDivider.style.left = state.sliderPos + "%";
+    el.sliderHandle.style.left = state.sliderPos + "%";
+  }
+
+  let draggingSlider = false;
+  function updateSliderFromEvent(e) {
+    const rect = el.compareMediaBox.getBoundingClientRect();
+    const pct = ((e.clientX - rect.left) / rect.width) * 100;
+    setSliderPosition(pct);
+  }
+
+  function startSliderDrag(e) {
+    e.preventDefault();
+    draggingSlider = true;
+    updateSliderFromEvent(e);
+  }
+
+  el.sliderTouchArea.addEventListener("pointerdown", startSliderDrag);
+  el.sliderHandle.addEventListener("pointerdown", startSliderDrag);
+  window.addEventListener("pointermove", (e) => {
+    if (draggingSlider) updateSliderFromEvent(e);
+  });
+  window.addEventListener("pointerup", () => { draggingSlider = false; });
+
+  /* ---------------- VIDEO PLAYBACK SYNC ---------------- */
+  function getActiveVideos() {
+    if (state.tab !== "video") return [];
+    if (state.view === "edit") return [el.editorVideo];
+    if (state.view === "compare") return [el.beforeVideo, el.afterVideo];
+    return [];
+  }
+
+  function pauseAllVideos() {
+    [el.editorVideo, el.beforeVideo, el.afterVideo].forEach((v) => {
+      try { v.pause(); } catch {}
+    });
+    syncPlayIcons(false);
+  }
+
+  function syncPlayIcons(isPlaying) {
+    el.playIcon.classList.toggle("hidden", isPlaying);
+    el.pauseIcon.classList.toggle("hidden", !isPlaying);
+  }
+
+  el.videoPlayBtn.addEventListener("click", () => {
+    const vids = getActiveVideos();
+    if (!vids.length) return;
+    if (vids[0].paused) {
+      const t = vids[0].currentTime;
+      vids.forEach((v) => {
+        if (Math.abs(v.currentTime - t) > 0.08) v.currentTime = t;
+        v.play().catch(() => {});
+      });
+      syncPlayIcons(true);
+    } else {
+      vids.forEach((v) => v.pause());
+      syncPlayIcons(false);
+    }
+  });
+
+  el.videoSeek.addEventListener("input", () => {
+    const vids = getActiveVideos();
+    if (!vids.length || !isFinite(vids[0].duration)) return;
+    const t = (parseFloat(el.videoSeek.value) / 100) * vids[0].duration;
+    vids.forEach((v) => { v.currentTime = t; });
+  });
+
+  function onVideoTimeUpdate(source) {
+    const vids = getActiveVideos();
+    if (!vids.length || vids[0] !== source) return;
+    const dur = source.duration || 0;
+    const cur = source.currentTime || 0;
+    if (dur > 0) el.videoSeek.value = (cur / dur) * 100;
+    el.videoTime.textContent = `${formatTime(cur)} / ${formatTime(dur)}`;
+    if (vids.length === 2 && Math.abs(vids[1].currentTime - cur) > 0.14) {
+      vids[1].currentTime = cur;
+    }
+  }
+
+  el.editorVideo.addEventListener("timeupdate", () => onVideoTimeUpdate(el.editorVideo));
+  el.beforeVideo.addEventListener("timeupdate", () => onVideoTimeUpdate(el.beforeVideo));
+  el.editorVideo.addEventListener("loadedmetadata", () => onVideoTimeUpdate(el.editorVideo));
+  el.beforeVideo.addEventListener("loadedmetadata", () => onVideoTimeUpdate(el.beforeVideo));
+
+  /* ---------------- AUTO WATERMARK DETECTOR ---------------- */
+  function autoDetectImageBoxes(canvas) {
+    const W = canvas.width;
+    const H = canvas.height;
+    const scale = Math.min(1, 420 / Math.max(W, H));
+    const sw = Math.max(48, Math.round(W * scale));
+    const sh = Math.max(48, Math.round(H * scale));
+
+    const small = document.createElement("canvas");
+    small.width = sw;
+    small.height = sh;
+    const sctx = small.getContext("2d", { willReadFrequently: true });
+    sctx.drawImage(canvas, 0, 0, sw, sh);
+    const data = sctx.getImageData(0, 0, sw, sh).data;
+
+    // Score high-frequency text/logo edges in typical watermark zones (corners + bottom/top edges)
+    const gridCols = 16;
+    const gridRows = 16;
+    const cellW = sw / gridCols;
+    const cellH = sh / gridRows;
+    const scores = new Float32Array(gridCols * gridRows);
+
+    const gray = new Float32Array(sw * sh);
+    for (let i = 0, p = 0; i < gray.length; i++, p += 4) {
+      gray[i] = 0.299 * data[p] + 0.587 * data[p + 1] + 0.114 * data[p + 2];
+    }
+
+    for (let gy = 0; gy < gridRows; gy++) {
+      for (let gx = 0; gx < gridCols; gx++) {
+        const isEdgeZone = gx <= 4 || gx >= gridCols - 5 || gy <= 2 || gy >= gridRows - 3;
+        if (!isEdgeZone) continue;
+        const x0 = Math.floor(gx * cellW);
+        const y0 = Math.floor(gy * cellH);
+        const x1 = Math.min(sw - 2, Math.floor((gx + 1) * cellW));
+        const y1 = Math.min(sh - 2, Math.floor((gy + 1) * cellH));
+        let sharpEdges = 0;
+        let brightOrNeutral = 0;
+        let count = 0;
+        for (let y = y0 + 1; y < y1; y++) {
+          for (let x = x0 + 1; x < x1; x++) {
+            const idx = y * sw + x;
+            const gxVal = Math.abs(gray[idx + 1] - gray[idx - 1]);
+            const gyVal = Math.abs(gray[idx + sw] - gray[idx - sw]);
+            const mag = gxVal + gyVal;
+            if (mag > 42 && mag < 360) sharpEdges++;
+            const p = idx * 4;
+            const maxC = Math.max(data[p], data[p + 1], data[p + 2]);
+            const minC = Math.min(data[p], data[p + 1], data[p + 2]);
+            if (maxC > 165 && (maxC - minC) < 48) brightOrNeutral++;
+            count++;
+          }
+        }
+        if (count > 0) {
+          scores[gy * gridCols + gx] = (sharpEdges / count) * 1.4 + (brightOrNeutral / count) * 0.45;
+        }
+      }
+    }
+
+    // Threshold and group connected high-score edge cells
+    let maxScore = 0;
+    for (let i = 0; i < scores.length; i++) if (scores[i] > maxScore) maxScore = scores[i];
+    const thresh = Math.max(0.26, maxScore * 0.62);
+
+    const visited = new Uint8Array(gridCols * gridRows);
+    const detected = [];
+    for (let gy = 0; gy < gridRows; gy++) {
+      for (let gx = 0; gx < gridCols; gx++) {
+        const idx = gy * gridCols + gx;
+        if (visited[idx] || scores[idx] < thresh) continue;
+        const queue = [[gx, gy]];
+        visited[idx] = 1;
+        let minX = gx, maxX = gx, minY = gy, maxY = gy, area = 0;
+        while (queue.length) {
+          const [cx, cy] = queue.shift();
+          area++;
+          if (cx < minX) minX = cx;
+          if (cx > maxX) maxX = cx;
+          if (cy < minY) minY = cy;
+          if (cy > maxY) maxY = cy;
+          const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+          for (const [dx, dy] of dirs) {
+            const nx = cx + dx, ny = cy + dy;
+            if (nx >= 0 && nx < gridCols && ny >= 0 && ny < gridRows) {
+              const nIdx = ny * gridCols + nx;
+              if (!visited[nIdx] && scores[nIdx] >= thresh * 0.78) {
+                visited[nIdx] = 1;
+                queue.push([nx, ny]);
+              }
+            }
+          }
+        }
+        if (area >= 1 && area <= 24) {
+          const padX = 0.015;
+          const padY = 0.015;
+          const bx = Math.max(0, minX / gridCols - padX);
+          const by = Math.max(0, minY / gridRows - padY);
+          const bw = Math.min(1 - bx, (maxX - minX + 1) / gridCols + padX * 2);
+          const bh = Math.min(1 - by, (maxY - minY + 1) / gridRows + padY * 2);
+          detected.push({ x: bx, y: by, w: bw, h: bh, score: area });
+        }
+      }
+    }
+
+    if (detected.length > 0) {
+      detected.sort((a, b) => b.score - a.score);
+      return detected.slice(0, 3);
+    }
+
+    // Fallback: standard bottom-right watermark region if image has very subtle overlay
+    return [{ x: 0.74, y: 0.87, w: 0.24, h: 0.10 }];
+  }
+
+  async function autoDetectVideoBoxes(video) {
+    const dur = isFinite(video.duration) && video.duration > 0 ? video.duration : 1;
+    const sw = 200;
+    const sh = Math.max(100, Math.round((video.videoHeight / Math.max(1, video.videoWidth)) * sw));
+    const c = document.createElement("canvas");
+    c.width = sw;
+    c.height = sh;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+
+    const sampleTimes = [0.1, 0.35, 0.6, 0.85].map((f) => Math.min(dur - 0.05, Math.max(0, dur * f)));
+    const frames = [];
+
+    for (const t of sampleTimes) {
+      await new Promise((res) => {
+        const onSeek = () => { video.removeEventListener("seeked", onSeek); res(); };
+        video.addEventListener("seeked", onSeek);
+        video.currentTime = t;
+      });
+      ctx.drawImage(video, 0, 0, sw, sh);
+      frames.push(ctx.getImageData(0, 0, sw, sh).data);
+    }
+
+    // Temporal persistence map: pixels with sharp edges that remain static across frames
+    const gridC = 16, gridR = 16;
+    const cw = sw / gridC, ch = sh / gridR;
+    const persist = new Float32Array(gridC * gridR);
+
+    for (let gy = 0; gy < gridR; gy++) {
+      for (let gx = 0; gx < gridC; gx++) {
+        const isEdge = gx <= 4 || gx >= gridC - 5 || gy <= 2 || gy >= gridR - 3;
+        if (!isEdge) continue;
+        const x0 = Math.floor(gx * cw), y0 = Math.floor(gy * ch);
+        const x1 = Math.min(sw - 2, Math.floor((gx + 1) * cw));
+        const y1 = Math.min(sh - 2, Math.floor((gy + 1) * ch));
+        let staticEdge = 0, total = 0;
+        for (let y = y0 + 1; y < y1; y++) {
+          for (let x = x0 + 1; x < x1; x++) {
+            const p = (y * sw + x) * 4;
+            const pr = (y * sw + x + 1) * 4;
+            const f0 = frames[0];
+            const edge0 = Math.abs(f0[p] - f0[pr]) + Math.abs(f0[p + 1] - f0[pr + 1]) + Math.abs(f0[p + 2] - f0[pr + 2]);
+            if (edge0 > 48) {
+              let diffSum = 0;
+              for (let k = 1; k < frames.length; k++) {
+                const fk = frames[k];
+                diffSum += Math.abs(f0[p] - fk[p]) + Math.abs(f0[p + 1] - fk[p + 1]) + Math.abs(f0[p + 2] - fk[p + 2]);
+              }
+              if (diffSum / (frames.length - 1) < 30) staticEdge++;
+            }
+            total++;
+          }
+        }
+        persist[gy * gridC + gx] = total > 0 ? staticEdge / total : 0;
+      }
+    }
+
+    let maxP = 0;
+    for (let i = 0; i < persist.length; i++) if (persist[i] > maxP) maxP = persist[i];
+    if (maxP > 0.04) {
+      const thresh = maxP * 0.55;
+      let minX = gridC, maxX = -1, minY = gridR, maxY = -1;
+      for (let gy = 0; gy < gridR; gy++) {
+        for (let gx = 0; gx < gridC; gx++) {
+          if (persist[gy * gridC + gx] >= thresh) {
+            if (gx < minX) minX = gx;
+            if (gx > maxX) maxX = gx;
+            if (gy < minY) minY = gy;
+            if (gy > maxY) maxY = gy;
+          }
+        }
+      }
+      if (maxX >= minX) {
+        return [{
+          x: Math.max(0, minX / gridC - 0.015),
+          y: Math.max(0, minY / gridR - 0.015),
+          w: Math.min(0.45, (maxX - minX + 1) / gridC + 0.03),
+          h: Math.min(0.28, (maxY - minY + 1) / gridR + 0.03)
+        }];
+      }
+    }
+
+    // Fallback to single-frame detector
+    return autoDetectImageBoxes(c);
+  }
+
+  /* ---------------- ZERO-BLUR EXEMPLAR PATCH INPAINTING (IMAGE) ---------------- */
+  function findBestDonorRect(W, H, target, allBoxes) {
+    const candidates = [
+      { x: target.x, y: target.y - target.h - 4, w: target.w, h: target.h },
+      { x: target.x, y: target.y + target.h + 4, w: target.w, h: target.h },
+      { x: target.x - target.w - 4, y: target.y, w: target.w, h: target.h },
+      { x: target.x + target.w + 4, y: target.y, w: target.w, h: target.h }
+    ];
+    for (const c of candidates) {
+      if (c.x >= 0 && c.y >= 0 && c.x + c.w <= W && c.y + c.h <= H) {
+        const overlaps = allBoxes.some((b) =>
+          !(c.x + c.w <= b.x || c.x >= b.x + b.w || c.y + c.h <= b.y || c.y >= b.y + b.h)
+        );
+        if (!overlaps) return c;
+      }
+    }
+    return {
+      x: Math.max(0, Math.min(W - target.w, target.x > W / 2 ? target.x - target.w - 6 : target.x + target.w + 6)),
+      y: Math.max(0, Math.min(H - target.h, target.y > H / 2 ? target.y - target.h - 6 : target.y + target.h + 6)),
+      w: target.w,
+      h: target.h
+    };
+  }
+
+  async function inpaintImageFullRes(imgElement, normBoxes) {
+    const W = imgElement.naturalWidth;
+    const H = imgElement.naturalHeight;
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(imgElement, 0, 0, W, H);
+
+    const pxBoxes = normBoxes.map((b) => ({
+      x: Math.max(0, Math.floor(b.x * W)),
+      y: Math.max(0, Math.floor(b.y * H)),
+      w: Math.max(8, Math.min(W - Math.floor(b.x * W), Math.ceil(b.w * W))),
+      h: Math.max(8, Math.min(H - Math.floor(b.y * H), Math.ceil(b.h * H)))
+    }));
+
+    // Build binary mask for all selected boxes
+    const mask = new Uint8Array(W * H);
+    for (const b of pxBoxes) {
+      for (let y = b.y; y < b.y + b.h; y++) {
+        const row = y * W;
+        for (let x = b.x; x < b.x + b.w; x++) mask[row + x] = 1;
+      }
+    }
+
+    const imgData = ctx.getImageData(0, 0, W, H);
+    const data = imgData.data;
+
+    // Exemplar Patch Synthesis (onion-peel inward from clean borders—strictly zero blur)
+    const patchRadius = Math.max(4, Math.min(10, Math.round(Math.min(W, H) * 0.008)));
+    const step = Math.max(3, Math.floor(patchRadius * 0.9));
+
+    for (let bi = 0; bi < pxBoxes.length; bi++) {
+      const b = pxBoxes[bi];
+      const searchPad = Math.max(28, Math.round(Math.max(b.w, b.h) * 0.65));
+      const sx0 = Math.max(patchRadius, b.x - searchPad);
+      const sy0 = Math.max(patchRadius, b.y - searchPad);
+      const sx1 = Math.min(W - patchRadius - 1, b.x + b.w + searchPad);
+      const sy1 = Math.min(H - patchRadius - 1, b.y + b.h + searchPad);
+
+      // Collect clean candidate patch centers around this box
+      const candidates = [];
+      const candStep = Math.max(4, Math.round((sx1 - sx0 + sy1 - sy0) / 48));
+      for (let cy = sy0; cy <= sy1; cy += candStep) {
+        for (let cx = sx0; cx <= sx1; cx += candStep) {
+          let clean = true;
+          for (let dy = -patchRadius; dy <= patchRadius && clean; dy += 2) {
+            const row = (cy + dy) * W;
+            for (let dx = -patchRadius; dx <= patchRadius; dx += 2) {
+              if (mask[row + cx + dx]) { clean = false; break; }
+            }
+          }
+          if (clean) candidates.push([cx, cy]);
+        }
+      }
+
+      // If no clean patch nearby (box covers edge), fallback to donor rect
+      if (candidates.length < 4) {
+        const donor = findBestDonorRect(W, H, b, pxBoxes);
+        ctx.drawImage(canvas, donor.x, donor.y, donor.w, donor.h, b.x, b.y, b.w, b.h);
+        continue;
+      }
+
+      // Fill box inward layer by layer (onion-peel)
+      let remaining = true;
+      let pass = 0;
+      const maxPasses = Math.ceil(Math.min(b.w, b.h) / step) + 8;
+
+      while (remaining && pass < maxPasses) {
+        remaining = false;
+        pass++;
+        const frontier = [];
+
+        for (let y = b.y; y < b.y + b.h; y += step) {
+          for (let x = b.x; x < b.x + b.w; x += step) {
+            if (!mask[y * W + x]) continue;
+            remaining = true;
+            // Check if near any known pixel
+            let knownCount = 0;
+            for (let dy = -patchRadius; dy <= patchRadius; dy += 2) {
+              const ny = y + dy;
+              if (ny < 0 || ny >= H) continue;
+              const row = ny * W;
+              for (let dx = -patchRadius; dx <= patchRadius; dx += 2) {
+                const nx = x + dx;
+                if (nx >= 0 && nx < W && !mask[row + nx]) knownCount++;
+              }
+            }
+            if (knownCount > 0) frontier.push([x, y, knownCount]);
+          }
+        }
+
+        if (!frontier.length) break;
+        frontier.sort((a, c) => c[2] - a[2]);
+
+        for (let fi = 0; fi < frontier.length; fi++) {
+          const [tx, ty] = frontier[fi];
+          let bestErr = Infinity;
+          let bestCx = candidates[0][0];
+          let bestCy = candidates[0][1];
+
+          for (let ci = 0; ci < candidates.length; ci++) {
+            const [cx, cy] = candidates[ci];
+            let err = 0;
+            let cnt = 0;
+            for (let dy = -patchRadius; dy <= patchRadius; dy += 2) {
+              const ny = ty + dy;
+              if (ny < 0 || ny >= H) continue;
+              const dRow = ny * W;
+              const sRow = (cy + dy) * W;
+              for (let dx = -patchRadius; dx <= patchRadius; dx += 2) {
+                const nx = tx + dx;
+                if (nx < 0 || nx >= W) continue;
+                const dIdx = dRow + nx;
+                if (!mask[dIdx]) {
+                  const dp = dIdx * 4;
+                  const sp = (sRow + cx + dx) * 4;
+                  const dr = data[dp] - data[sp];
+                  const dg = data[dp + 1] - data[sp + 1];
+                  const db = data[dp + 2] - data[sp + 2];
+                  err += dr * dr + dg * dg + db * db;
+                  cnt++;
+                }
+              }
+            }
+            if (cnt > 0) {
+              const normErr = err / cnt;
+              if (normErr < bestErr) {
+                bestErr = normErr;
+                bestCx = cx;
+                bestCy = cy;
+              }
+            }
+          }
+
+          // Copy crisp donor texture pixels into unknown pixels of this patch
+          for (let dy = -patchRadius; dy <= patchRadius; dy++) {
+            const ny = ty + dy;
+            if (ny < b.y || ny >= b.y + b.h) continue;
+            const dRow = ny * W;
+            const sRow = (bestCy + dy) * W;
+            for (let dx = -patchRadius; dx <= patchRadius; dx++) {
+              const nx = tx + dx;
+              if (nx < b.x || nx >= b.x + b.w) continue;
+              const dIdx = dRow + nx;
+              if (mask[dIdx]) {
+                const dp = dIdx * 4;
+                const sp = (sRow + bestCx + dx) * 4;
+                data[dp] = data[sp];
+                data[dp + 1] = data[sp + 1];
+                data[dp + 2] = data[sp + 2];
+                data[dp + 3] = 255;
+                mask[dIdx] = 0;
+              }
+            }
+          }
+        }
+
+        const pct = 15 + ((bi + Math.min(1, pass / maxPasses)) / pxBoxes.length) * 80;
+        setProgress(pct, "Reconstructing Clean Texture...");
+        await new Promise((r) => setTimeout(r, 0));
+      }
+    }
+
+    ctx.putImageData(imgData, 0, 0);
+    setProgress(98, "Finalizing Full-Resolution Image...");
+
+    const blob = await new Promise((res) => canvas.toBlob(res, "image/png", 1.0));
+    const thumbCanvas = document.createElement("canvas");
+    thumbCanvas.width = 160;
+    thumbCanvas.height = 160;
+    const tctx = thumbCanvas.getContext("2d");
+    const side = Math.min(W, H);
+    tctx.drawImage(canvas, (W - side) / 2, (H - side) / 2, side, side, 0, 0, 160, 160);
+    const thumbDataUrl = thumbCanvas.toDataURL("image/jpeg", 0.78);
+
+    return { blob, thumbDataUrl, ext: "png" };
+  }
+
+  /* ---------------- GPU-ACCELERATED 30 FPS VIDEO REMOVAL ---------------- */
+  async function processVideo30FPS(videoEl, normBoxes) {
+    const W = videoEl.videoWidth || 640;
+    const H = videoEl.videoHeight || 360;
+    const dur = isFinite(videoEl.duration) && videoEl.duration > 0 ? videoEl.duration : 3;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d");
+
+    // Pre-calculate pixel boxes + clean donor patches + feathered mask
+    const pxBoxes = normBoxes.map((b) => ({
+      x: Math.max(0, Math.floor(b.x * W)),
+      y: Math.max(0, Math.floor(b.y * H)),
+      w: Math.max(8, Math.min(W - Math.floor(b.x * W), Math.ceil(b.w * W))),
+      h: Math.max(8, Math.min(H - Math.floor(b.y * H), Math.ceil(b.h * H)))
+    }));
+
+    const patches = pxBoxes.map((b) => {
+      const donor = findBestDonorRect(W, H, b, pxBoxes);
+      const patchCanvas = document.createElement("canvas");
+      patchCanvas.width = b.w;
+      patchCanvas.height = b.h;
+      const pctx = patchCanvas.getContext("2d");
+
+      // Pre-build 3px feathered alpha mask for seamless non-blur edge blending
+      const maskCanvas = document.createElement("canvas");
+      maskCanvas.width = b.w;
+      maskCanvas.height = b.h;
+      const mctx = maskCanvas.getContext("2d");
+      mctx.fillStyle = "#000";
+      mctx.fillRect(0, 0, b.w, b.h);
+      const feather = Math.max(2, Math.min(5, Math.round(Math.min(b.w, b.h) * 0.08)));
+      mctx.clearRect(0, 0, b.w, b.h);
+      mctx.shadowColor = "#000";
+      mctx.shadowBlur = feather;
+      mctx.fillStyle = "#000";
+      mctx.fillRect(feather, feather, Math.max(1, b.w - feather * 2), Math.max(1, b.h - feather * 2));
+
+      return { box: b, donor, patchCanvas, pctx, maskCanvas };
+    });
+
+    // Pick best supported MIME type (MP4 for Safari/iOS, WebM VP9/VP8 for Chrome/Android)
+    const mimeCandidates = [
+      "video/mp4;codecs=avc1.42E01E",
+      "video/mp4",
+      "video/webm;codecs=vp9",
+      "video/webm;codecs=vp8",
+      "video/webm"
+    ];
+    let selectedMime = "";
+    for (const m of mimeCandidates) {
+      if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) {
+        selectedMime = m;
+        break;
+      }
+    }
+    const ext = selectedMime.includes("mp4") ? "mp4" : "webm";
+
+    const workVideo = document.createElement("video");
+    workVideo.src = state.originalUrl;
+    workVideo.muted = true;
+    workVideo.playsInline = true;
+    workVideo.preload = "auto";
+    await new Promise((res) => {
+      workVideo.onloadeddata = res;
+      workVideo.load();
+    });
+
+    const stream = canvas.captureStream(30);
+    const recorderOpts = { videoBitsPerSecond: 8_000_000 };
+    if (selectedMime) recorderOpts.mimeType = selectedMime;
+    const recorder = new MediaRecorder(stream, recorderOpts);
+    const chunks = [];
+    recorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) chunks.push(e.data);
+    };
+
+    const donePromise = new Promise((resolve) => {
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: selectedMime || "video/webm" });
+        resolve(blob);
+      };
+    });
+
+    let thumbDataUrl = "";
+    function renderCleanFrame() {
+      ctx.drawImage(workVideo, 0, 0, W, H);
+      for (const p of patches) {
+        p.pctx.clearRect(0, 0, p.box.w, p.box.h);
+        p.pctx.globalCompositeOperation = "source-over";
+        p.pctx.drawImage(workVideo, p.donor.x, p.donor.y, p.donor.w, p.donor.h, 0, 0, p.box.w, p.box.h);
+        p.pctx.globalCompositeOperation = "destination-in";
+        p.pctx.drawImage(p.maskCanvas, 0, 0);
+        p.pctx.globalCompositeOperation = "source-over";
+        ctx.drawImage(p.patchCanvas, p.box.x, p.box.y);
+      }
+      if (!thumbDataUrl) {
+        const tc = document.createElement("canvas");
+        tc.width = 160;
+        tc.height = 160;
+        const tctx = tc.getContext("2d");
+        const side = Math.min(W, H);
+        tctx.drawImage(canvas, (W - side) / 2, (H - side) / 2, side, side, 0, 0, 160, 160);
+        thumbDataUrl = tc.toDataURL("image/jpeg", 0.78);
+      }
+    }
+
+    workVideo.currentTime = 0;
+    await new Promise((res) => {
+      const onSeek = () => { workVideo.removeEventListener("seeked", onSeek); res(); };
+      workVideo.addEventListener("seeked", onSeek);
+    });
+
+    renderCleanFrame();
+    recorder.start(100);
+    await workVideo.play();
+
+    let stopped = false;
+    await new Promise((resolve) => {
+      const finish = () => {
+        if (stopped) return;
+        stopped = true;
+        workVideo.pause();
+        renderCleanFrame();
+        setProgress(98, "Finalizing 30 FPS Video...");
+        setTimeout(() => {
+          if (recorder.state !== "inactive") recorder.stop();
+          resolve();
+        }, 120);
+      };
+
+      workVideo.onended = finish;
+
+      const tick = () => {
+        if (stopped) return;
+        renderCleanFrame();
+        const pct = 10 + Math.min(86, (workVideo.currentTime / dur) * 86);
+        setProgress(pct, "Exporting Smooth 30 FPS Video...");
+        if (workVideo.ended || workVideo.currentTime >= dur - 0.03) {
+          finish();
+          return;
+        }
+        if ("requestVideoFrameCallback" in workVideo) {
+          workVideo.requestVideoFrameCallback(tick);
+        } else {
+          requestAnimationFrame(tick);
+        }
+      };
+
+      if ("requestVideoFrameCallback" in workVideo) {
+        workVideo.requestVideoFrameCallback(tick);
+      } else {
+        requestAnimationFrame(tick);
+      }
+    });
+
+    const blob = await donePromise;
+    return { blob, thumbDataUrl, ext };
+  }
+
+  /* ---------------- MAIN PROCESS BUTTON ---------------- */
+  el.processBtn.addEventListener("click", async () => {
+    if (!state.originalUrl) return;
+    pauseAllVideos();
+
+    try {
+      if (state.tab === "image") {
+        showProcessing(true, state.mode === "auto" ? "Detecting Watermark..." : "Reconstructing Image...");
+        setProgress(8);
+        await new Promise((r) => setTimeout(r, 40));
+
+        let boxesToErase = state.boxes;
+        if (state.mode === "auto") {
+          const tempC = document.createElement("canvas");
+          tempC.width = el.editorImg.naturalWidth;
+          tempC.height = el.editorImg.naturalHeight;
+          tempC.getContext("2d").drawImage(el.editorImg, 0, 0);
+          boxesToErase = autoDetectImageBoxes(tempC);
+          setProgress(15, "Removing Watermark...");
+        }
+
+        const result = await inpaintImageFullRes(el.editorImg, boxesToErase);
+        if (state.cleanedUrl) URL.revokeObjectURL(state.cleanedUrl);
+        state.cleanedBlob = result.blob;
+        state.cleanedUrl = URL.createObjectURL(result.blob);
+        state.cleanedExt = result.ext;
+        setProgress(100, "Done");
+
+        await saveToHistory({
+          type: "image",
+          name: state.fileName,
+          ext: result.ext,
+          originalBlob: state.originalBlob,
+          cleanedBlob: result.blob,
+          thumbDataUrl: result.thumbDataUrl
+        });
+
+        showProcessing(false);
+        enterCompareView();
+      } else {
+        showProcessing(true, state.mode === "auto" ? "Analyzing Video Frames..." : "Preparing 30 FPS Engine...");
+        setProgress(5);
+        await new Promise((r) => setTimeout(r, 40));
+
+        let boxesToErase = state.boxes;
+        if (state.mode === "auto") {
+          boxesToErase = await autoDetectVideoBoxes(el.editorVideo);
+          setProgress(10, "Exporting Smooth 30 FPS Video...");
+        }
+
+        const result = await processVideo30FPS(el.editorVideo, boxesToErase);
+        if (state.cleanedUrl) URL.revokeObjectURL(state.cleanedUrl);
+        state.cleanedBlob = result.blob;
+        state.cleanedUrl = URL.createObjectURL(result.blob);
+        state.cleanedExt = result.ext;
+        setProgress(100, "Done");
+
+        await saveToHistory({
+          type: "video",
+          name: state.fileName,
+          ext: result.ext,
+          originalBlob: state.originalBlob,
+          cleanedBlob: result.blob,
+          thumbDataUrl: result.thumbDataUrl
+        });
+
+        showProcessing(false);
+        enterCompareView();
+      }
+    } catch (err) {
+      console.error(err);
+      showProcessing(false);
+      showToast("Processing failed. Try another file or manual box.");
+    }
+  });
+
+  /* ---------------- DOWNLOAD & SHARE ---------------- */
+  el.downloadBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    if (!state.cleanedBlob) return;
+    const base = state.fileName.replace(/\.[^.]+$/, "") || "media";
+    triggerBlobDownload(state.cleanedBlob, `clearmark_${base}.${state.cleanedExt}`);
+    showToast("Download started");
+  });
+
+  function openShareFor(target) {
+    state.shareTarget = target;
+    el.shareCopyBtn.classList.toggle("hidden", target.type !== "image");
+    el.shareModal.classList.remove("hidden");
+  }
+
+  el.shareBtn.addEventListener("click", async () => {
+    if (!state.cleanedBlob) return;
+    const base = state.fileName.replace(/\.[^.]+$/, "") || "media";
+    const filename = `clearmark_${base}.${state.cleanedExt}`;
+    const target = { blob: state.cleanedBlob, filename, type: state.tab };
+
+    if (navigator.share && navigator.canShare) {
+      try {
+        const file = new File([target.blob], target.filename, { type: target.blob.type });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: "Cleaned with ClearMark" });
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+    }
+    openShareFor(target);
+  });
+
+  el.closeShareBtn.addEventListener("click", () => el.shareModal.classList.add("hidden"));
+  el.shareModal.addEventListener("click", (e) => {
+    if (e.target === el.shareModal) el.shareModal.classList.add("hidden");
+  });
+
+  el.shareNativeBtn.addEventListener("click", async () => {
+    const t = state.shareTarget;
+    if (!t) return;
+    try {
+      const file = new File([t.blob], t.filename, { type: t.blob.type });
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: "Cleaned with ClearMark" });
+        el.shareModal.classList.add("hidden");
+        return;
+      }
+    } catch {}
+    triggerBlobDownload(t.blob, t.filename);
+    showToast("Saved to device for sharing");
+  });
+
+  el.shareDownloadBtn.addEventListener("click", () => {
+    if (!state.shareTarget) return;
+    triggerBlobDownload(state.shareTarget.blob, state.shareTarget.filename);
+    showToast("Saved to device");
+  });
+
+  el.shareCopyBtn.addEventListener("click", async () => {
+    if (!state.shareTarget || state.shareTarget.type !== "image") return;
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ [state.shareTarget.blob.type]: state.shareTarget.blob })]);
+      showToast("Image copied to clipboard");
+    } catch {
+      showToast("Clipboard copy not supported here");
+    }
+  });
+
+  el.shareWhatsAppBtn.addEventListener("click", () => {
+    if (state.shareTarget) triggerBlobDownload(state.shareTarget.blob, state.shareTarget.filename);
+    window.open("https://wa.me/?text=" + encodeURIComponent("Cleaned with ClearMark"), "_blank", "noopener");
+  });
+
+  el.shareTelegramBtn.addEventListener("click", () => {
+    if (state.shareTarget) triggerBlobDownload(state.shareTarget.blob, state.shareTarget.filename);
+    window.open("https://t.me/share/url?text=" + encodeURIComponent("Cleaned with ClearMark"), "_blank", "noopener");
+  });
+
+  /* ---------------- HISTORY MODAL ---------------- */
+  el.openHistoryBtn.addEventListener("click", () => {
+    renderHistoryList();
+    el.historyModal.classList.remove("hidden");
+  });
+
+  el.closeHistoryBtn.addEventListener("click", () => el.historyModal.classList.add("hidden"));
+  el.historyModal.addEventListener("click", (e) => {
+    if (e.target === el.historyModal) el.historyModal.classList.add("hidden");
+  });
+
+  el.histTabImages.addEventListener("click", () => {
+    state.historyTab = "image";
+    el.histTabImages.classList.add("active");
+    el.histTabVideos.classList.remove("active");
+    renderHistoryList();
+  });
+
+  el.histTabVideos.addEventListener("click", () => {
+    state.historyTab = "video";
+    el.histTabVideos.classList.add("active");
+    el.histTabImages.classList.remove("active");
+    renderHistoryList();
+  });
+
+  /* ---------------- INIT ---------------- */
+  updateTabUI();
+  updateModeUI();
+  loadHistoryFromDB();
+});
+</script>
+</body>
+</html>
